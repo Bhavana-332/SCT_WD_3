@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RaceGrid — F1 Tic Tac Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       RaceGrid — Formula 1 Inspired Tic Tac Toe (single-file build)
+       ============================================================ */
+    :root[data-theme="dark"] {
+      --bg-0:#07080b; --bg-1:#0d1014; --bg-2:#12151b;
+      --surface:rgba(20,24,31,0.65); --surface-2:rgba(28,33,42,0.55);
+      --border:rgba(255,255,255,0.08); --border-strong:rgba(255,255,255,0.16);
+      --text:#e9ecf1; --muted:#8a93a3;
+      --primary:#e10600; --primary-soft:#ff3a2f; --accent:#ff7a18; --accent-2:#00e0ff;
+      --x-color:#ff3a2f; --o-color:#00e0ff;
+      --shadow:0 20px 60px rgba(0,0,0,0.55);
+      --glow-red:0 0 24px rgba(225,6,0,0.45); --glow-cyan:0 0 24px rgba(0,224,255,0.35);
+      --grid-line:rgba(255,255,255,0.04);
+    }
+    :root[data-theme="light"] {
+      --bg-0:#eef0f4; --bg-1:#f5f6f9; --bg-2:#ffffff;
+      --surface:rgba(255,255,255,0.75); --surface-2:rgba(245,246,249,0.85);
+      --border:rgba(20,24,31,0.08); --border-strong:rgba(20,24,31,0.18);
+      --text:#14181f; --muted:#5d6675;
+      --primary:#d10500; --primary-soft:#ff3a2f; --accent:#ff7a18; --accent-2:#007a99;
+      --x-color:#d10500; --o-color:#007a99;
+      --shadow:0 16px 40px rgba(20,24,31,0.12);
+      --glow-red:0 0 18px rgba(209,5,0,0.25); --glow-cyan:0 0 18px rgba(0,122,153,0.25);
+      --grid-line:rgba(20,24,31,0.05);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;}
+    body{font-family:'Rajdhani',system-ui,sans-serif;background:var(--bg-0);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .4s ease,color .4s ease;position:relative;}
+    button,input{font-family:inherit;color:inherit;}
+    button{cursor:pointer;border:none;background:none;}
+    .hidden{display:none !important;}
+    .bg-grid{position:fixed;inset:0;z-index:-2;background:linear-gradient(var(--grid-line) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,var(--grid-line) 1px,transparent 1px) 0 0/48px 48px,radial-gradient(ellipse at top,var(--bg-1),var(--bg-0) 60%);}
+    .bg-glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(600px 300px at 15% 10%,rgba(225,6,0,0.18),transparent 70%),radial-gradient(500px 280px at 90% 80%,rgba(0,224,255,0.10),transparent 70%);animation:glowShift 14s ease-in-out infinite alternate;}
+    @keyframes glowShift{to{transform:translate3d(20px,-10px,0);}}
+    ::-webkit-scrollbar{width:10px;height:10px;}
+    ::-webkit-scrollbar-track{background:var(--bg-1);}
+    ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--primary),#5a0200);border-radius:8px;border:2px solid var(--bg-1);}
+    .glass{background:var(--surface);border:1px solid var(--border);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-radius:18px;box-shadow:var(--shadow);}
+    .navbar{position:sticky;top:12px;z-index:50;margin:12px 18px;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;border-radius:14px;}
+    .brand{display:flex;align-items:center;gap:12px;}
+    .logo-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#2a0000);display:grid;place-items:center;box-shadow:var(--glow-red);position:relative;overflow:hidden;}
+    .chequer{width:22px;height:22px;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/8px 8px;border-radius:4px;}
+    .brand-text h1{font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#fff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;}
+    .brand-text .tag{font-size:10px;letter-spacing:3px;color:var(--muted);}
+    .nav-actions{display:flex;align-items:center;gap:12px;}
+    .status-dot{width:8px;height:8px;border-radius:50%;background:#2ee06a;box-shadow:0 0 10px #2ee06a;animation:pulse 1.5s infinite;}
+    .status-text{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);}
+    @keyframes pulse{50%{opacity:.4;transform:scale(.85);}}
+    .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);display:grid;place-items:center;transition:all .25s ease;font-size:16px;}
+    .icon-btn:hover{border-color:var(--primary);box-shadow:var(--glow-red);transform:translateY(-1px);}
+    .container{max-width:1240px;margin:20px auto 40px;padding:0 18px;}
+    .panel{padding:18px;}
+    .panel-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+    .hdr-tag{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;padding:3px 8px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#5a0200);color:#fff;}
+    .panel-header h2{font-family:'Orbitron',sans-serif;font-size:14px;letter-spacing:3px;text-transform:uppercase;}
+    .hdr-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border-strong),transparent);}
+    .setup{animation:fadeUp .5s ease both;}
+    .mode-switch{display:flex;gap:8px;padding:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;margin-bottom:18px;}
+    .mode-btn{flex:1;padding:10px 14px;font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;color:var(--muted);border-radius:8px;transition:all .25s ease;}
+    .mode-btn:hover{color:var(--text);}
+    .mode-btn.active{background:linear-gradient(135deg,var(--primary),#7a0200);color:#fff;box-shadow:var(--glow-red);}
+    .driver-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-bottom:18px;}
+    .driver-card{position:relative;padding:16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);transition:border-color .25s ease,box-shadow .25s ease;}
+    .driver-card:focus-within{border-color:var(--primary);box-shadow:var(--glow-red);}
+    .driver-card label{display:block;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;color:var(--muted);margin-bottom:8px;}
+    .driver-card input{width:100%;padding:8px 4px;background:transparent;border:none;border-bottom:1px solid var(--border-strong);font-size:18px;font-weight:600;outline:none;transition:border-color .25s ease;}
+    .driver-card input:focus{border-color:var(--primary);}
+    .driver-badge{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-family:'Orbitron',sans-serif;font-weight:900;font-size:14px;}
+    .driver-badge.x{background:rgba(225,6,0,0.15);color:var(--x-color);border:1px solid var(--x-color);}
+    .driver-badge.o{background:rgba(0,224,255,0.12);color:var(--o-color);border:1px solid var(--o-color);}
+    .driver-badge.small{width:22px;height:22px;font-size:11px;position:static;display:inline-grid;margin-right:6px;vertical-align:middle;}
+    .vs{font-family:'Orbitron',sans-serif;font-weight:900;font-size:16px;color:var(--muted);letter-spacing:2px;}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 18px;border-radius:12px;font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;transition:transform .15s ease,box-shadow .25s ease,background .25s ease;position:relative;overflow:hidden;}
+    .btn:active{transform:translateY(1px) scale(.98);}
+    .btn-primary{background:linear-gradient(135deg,var(--primary),#7a0200);color:#fff;box-shadow:var(--glow-red);}
+    .btn-primary:hover{box-shadow:0 0 32px rgba(225,6,0,0.6);transform:translateY(-1px);}
+    .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+    .btn-ghost:hover{border-color:var(--accent-2);box-shadow:var(--glow-cyan);}
+    .btn-outline{background:transparent;border:1px solid var(--border-strong);color:var(--text);}
+    .btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+    .btn-danger{background:transparent;border:1px solid rgba(225,6,0,0.4);color:var(--primary-soft);}
+    .btn-danger:hover{background:rgba(225,6,0,0.1);}
+    .btn + .btn{margin-top:10px;}
+    .game-area{display:grid;grid-template-columns:1fr minmax(320px,520px) 1fr;gap:18px;align-items:start;animation:fadeUp .5s ease both;}
+    .score-block{display:grid;gap:10px;}
+    .score-card{padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;position:relative;overflow:hidden;}
+    .score-card.draw{border-style:dashed;}
+    .score-label{display:flex;align-items:center;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+    .score-value{font-family:'Orbitron',sans-serif;font-weight:900;font-size:32px;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;}
+    .score-bar{margin-top:8px;height:4px;border-radius:2px;background:var(--border);overflow:hidden;}
+    .score-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .5s ease;}
+    .turn-indicator{margin-top:14px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);}
+    .lights{display:flex;gap:6px;margin-bottom:8px;}
+    .lights i{flex:1;height:8px;border-radius:2px;background:rgba(255,255,255,0.08);transition:all .3s ease;}
+    .lights i.on{background:var(--primary);box-shadow:0 0 10px var(--primary);}
+    .turn-text{display:flex;flex-direction:column;gap:2px;}
+    .turn-text .muted{font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'Orbitron',sans-serif;}
+    .turn-text strong{font-size:15px;font-weight:600;}
+    .board-panel{display:flex;flex-direction:column;}
+    .board{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:12px;aspect-ratio:1/1;width:100%;padding:12px;background:linear-gradient(135deg,rgba(255,255,255,0.02),rgba(255,255,255,0)),var(--surface-2);border:1px solid var(--border);border-radius:16px;position:relative;}
+    .cell{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,255,255,0.03),rgba(255,255,255,0)),var(--bg-1);border:1px solid var(--border);border-radius:12px;font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(40px,9vw,78px);color:var(--text);transition:transform .2s ease,border-color .25s ease,box-shadow .25s ease,background .25s ease;position:relative;overflow:hidden;}
+    .cell::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(255,255,255,0.04));opacity:0;transition:opacity .25s ease;}
+    .cell:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 18px rgba(255,122,24,0.25),inset 0 0 18px rgba(255,122,24,0.08);transform:translateY(-2px);}
+    .cell:hover:not(:disabled)::before{opacity:1;}
+    .cell.x{color:var(--x-color);text-shadow:0 0 18px rgba(255,58,47,0.5);}
+    .cell.o{color:var(--o-color);text-shadow:0 0 18px rgba(0,224,255,0.5);}
+    .cell.placed{animation:pop .35s cubic-bezier(.2,.9,.3,1.4);}
+    .cell.win{background:linear-gradient(135deg,rgba(225,6,0,0.25),rgba(255,122,24,0.18));border-color:var(--primary);box-shadow:0 0 30px rgba(225,6,0,0.55),inset 0 0 24px rgba(225,6,0,0.2);animation:winPulse 1s ease-in-out infinite;}
+    @keyframes pop{0%{transform:scale(.4);opacity:0;}100%{transform:scale(1);opacity:1;}}
+    @keyframes winPulse{50%{box-shadow:0 0 45px rgba(225,6,0,0.85),inset 0 0 28px rgba(225,6,0,0.35);}}
+    .controls .btn{margin-bottom:10px;}
+    .hud{margin-top:6px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--border-strong);}
+    .hud-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;}
+    .hud-row span{color:var(--muted);}
+    .hud-row strong{color:var(--text);}
+    .hud-row + .hud-row{border-top:1px dashed var(--border);}
+    .footer{text-align:center;padding:18px;font-size:12px;letter-spacing:1px;color:var(--muted);}
+    .footer .dot{margin:0 8px;opacity:.5;}
+    .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);display:grid;place-items:center;animation:fadeIn .3s ease;padding:18px;}
+    .modal{width:min(440px,100%);padding:28px 24px 22px;text-align:center;position:relative;border:1px solid var(--border-strong);animation:modalUp .45s cubic-bezier(.2,.9,.3,1.2);overflow:hidden;}
+    .chequered-strip{position:absolute;top:0;left:0;right:0;height:10px;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/14px 14px;opacity:.85;}
+    .trophy{font-size:56px;margin:10px 0 4px;filter:drop-shadow(0 0 18px rgba(255,180,0,0.6));animation:trophyFloat 2.2s ease-in-out infinite;}
+    @keyframes trophyFloat{50%{transform:translateY(-6px);}}
+    .modal h2{font-family:'Orbitron',sans-serif;font-size:22px;letter-spacing:2px;background:linear-gradient(90deg,#fff,var(--accent),var(--primary));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px;}
+    .modal p{color:var(--muted);margin-bottom:18px;letter-spacing:1px;}
+    .modal-actions{display:flex;gap:10px;}
+    .modal-actions .btn{margin:0;}
+    #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+    @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+    @keyframes modalUp{from{opacity:0;transform:translateY(20px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+    @media (max-width:980px){.game-area{grid-template-columns:1fr;}.board{max-width:480px;margin:0 auto;}}
+    @media (max-width:540px){.navbar{margin:8px;padding:8px 12px;}.brand-text h1{font-size:16px;}.status-text{display:none;}.driver-row{grid-template-columns:1fr;}.vs{justify-self:center;}.container{padding:0 10px;}.panel{padding:14px;}.score-value{font-size:26px;}}
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <header class="navbar glass">
+    <div class="brand">
+      <div class="logo-mark"><span class="chequer"></span></div>
+      <div class="brand-text">
+        <h1>RaceGrid</h1>
+        <span class="tag">F1 • TELEMETRY GRID</span>
+      </div>
+    </div>
+    <nav class="nav-actions">
+      <span class="status-dot"></span>
+      <span class="status-text">LIVE SESSION</span>
+      <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
+        <span class="theme-icon">◐</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="panel glass setup" id="setupPanel">
+      <div class="panel-header">
+        <span class="hdr-tag">P01</span>
+        <h2>Driver Setup</h2>
+        <span class="hdr-line"></span>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" data-mode="pvp">Player vs Player</button>
+        <button class="mode-btn" data-mode="pvc">Player vs Computer</button>
+      </div>
+      <div class="driver-row">
+        <div class="driver-card">
+          <label>Driver X</label>
+          <input id="nameX" type="text" maxlength="14" placeholder="Enter name" value="Alex" />
+          <span class="driver-badge x">X</span>
+        </div>
+        <div class="vs">VS</div>
+        <div class="driver-card">
+          <label>Driver O</label>
+          <input id="nameO" type="text" maxlength="14" placeholder="Enter name" value="Jordan" />
+          <span class="driver-badge o">O</span>
+        </div>
+      </div>
+      <button id="startBtn" class="btn btn-primary">🏁 Start Grand Prix</button>
+    </section>
+
+    <section class="game-area hidden" id="gameArea">
+      <aside class="panel glass telemetry">
+        <div class="panel-header">
+          <span class="hdr-tag">T01</span><h2>Telemetry</h2><span class="hdr-line"></span>
+        </div>
+        <div class="score-block">
+          <div class="score-card">
+            <div class="score-label"><span class="driver-badge x small">X</span><span id="labelX">Player X</span></div>
+            <div class="score-value" id="scoreX">0</div>
+            <div class="score-bar"><span id="barX"></span></div>
+          </div>
+          <div class="score-card draw">
+            <div class="score-label">Draws</div>
+            <div class="score-value" id="scoreD">0</div>
+            <div class="score-bar"><span id="barD"></span></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label"><span class="driver-badge o small">O</span><span id="labelO">Player O</span></div>
+            <div class="score-value" id="scoreO">0</div>
+            <div class="score-bar"><span id="barO"></span></div>
+          </div>
+        </div>
+        <div class="turn-indicator">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <div class="turn-text">
+            <span class="muted">CURRENT LAP</span>
+            <strong id="turnText">Player X to move</strong>
+          </div>
+        </div>
+      </aside>
+
+      <div class="panel glass board-panel">
+        <div class="panel-header">
+          <span class="hdr-tag">G01</span><h2>Race Grid</h2><span class="hdr-line"></span>
+        </div>
+        <div class="board" id="board" role="grid" aria-label="Tic Tac Toe board">
+          <button class="cell" data-i="0" aria-label="cell 1"></button>
+          <button class="cell" data-i="1" aria-label="cell 2"></button>
+          <button class="cell" data-i="2" aria-label="cell 3"></button>
+          <button class="cell" data-i="3" aria-label="cell 4"></button>
+          <button class="cell" data-i="4" aria-label="cell 5"></button>
+          <button class="cell" data-i="5" aria-label="cell 6"></button>
+          <button class="cell" data-i="6" aria-label="cell 7"></button>
+          <button class="cell" data-i="7" aria-label="cell 8"></button>
+          <button class="cell" data-i="8" aria-label="cell 9"></button>
+        </div>
+      </div>
+
+      <aside class="panel glass controls">
+        <div class="panel-header">
+          <span class="hdr-tag">C01</span><h2>Pit Controls</h2><span class="hdr-line"></span>
+        </div>
+        <button id="restartBtn" class="btn btn-ghost">↻ Restart Round</button>
+        <button id="newMatchBtn" class="btn btn-outline">⚑ New Match</button>
+        <button id="backBtn" class="btn btn-danger">⤺ Change Drivers</button>
+        <div class="hud">
+          <div class="hud-row"><span>MODE</span><strong id="hudMode">PvP</strong></div>
+          <div class="hud-row"><span>ROUND</span><strong id="hudRound">1</strong></div>
+          <div class="hud-row"><span>STATUS</span><strong id="hudStatus">RACING</strong></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© 2026 RaceGrid Telemetry</span>
+    <span class="dot">•</span>
+    <span>SkillCraft Web Dev • Task 03</span>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="modal glass">
+      <div class="chequered-strip"></div>
+      <div class="trophy">🏆</div>
+      <h2 id="modalTitle">🏁 Winner!</h2>
+      <p id="modalSub">Grand Prix Champion</p>
+      <div class="modal-actions">
+        <button id="modalRestart" class="btn btn-primary">Next Round</button>
+        <button id="modalClose" class="btn btn-ghost">Close</button>
+      </div>
+      <canvas id="confetti"></canvas>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const board = $("board");
+    const cells = Array.from(document.querySelectorAll(".cell"));
+    const turnText = $("turnText");
+    const lights = document.querySelectorAll(".lights i");
+    const setupPanel = $("setupPanel");
+    const gameArea = $("gameArea");
+    const nameXInput = $("nameX");
+    const nameOInput = $("nameO");
+    const labelX = $("labelX");
+    const labelO = $("labelO");
+    const scoreXEl = $("scoreX");
+    const scoreOEl = $("scoreO");
+    const scoreDEl = $("scoreD");
+    const barX = $("barX");
+    const barO = $("barO");
+    const barD = $("barD");
+    const hudMode = $("hudMode");
+    const hudRound = $("hudRound");
+    const hudStatus = $("hudStatus");
+    const startBtn = $("startBtn");
+    const restartBtn = $("restartBtn");
+    const newMatchBtn = $("newMatchBtn");
+    const backBtn = $("backBtn");
+    const modal = $("modal");
+    const modalTitle = $("modalTitle");
+    const modalSub = $("modalSub");
+    const modalRestart = $("modalRestart");
+    const modalClose = $("modalClose");
+    const confettiCanvas = $("confetti");
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const themeToggle = $("themeToggle");
+
+    const state = {
+      mode: "pvp",
+      board: Array(9).fill(""),
+      current: "X",
+      names: { X: "Player X", O: "Player O" },
+      scores: { X: 0, O: 0, D: 0 },
+      round: 1,
+      locked: false,
+      gameOver: false,
+    };
+
+    const WIN_LINES = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6],
+    ];
+
+    const savedTheme = localStorage.getItem("racegrid-theme") || "dark";
+    document.documentElement.dataset.theme = savedTheme;
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem("racegrid-theme", next);
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        if (state.mode === "pvc") {
+          nameOInput.value = "Computer";
+          nameOInput.disabled = true;
+        } else {
+          if (nameOInput.value === "Computer") nameOInput.value = "Jordan";
+          nameOInput.disabled = false;
+        }
+      });
+    });
+
+    startBtn.addEventListener("click", () => {
+      state.names.X = (nameXInput.value || "Player X").trim().slice(0, 14);
+      state.names.O = state.mode === "pvc" ? "Computer" : (nameOInput.value || "Player O").trim().slice(0, 14);
+      labelX.textContent = state.names.X;
+      labelO.textContent = state.names.O;
+      hudMode.textContent = state.mode === "pvc" ? "PvC" : "PvP";
+      setupPanel.classList.add("hidden");
+      gameArea.classList.remove("hidden");
+      resetRound(true);
+    });
+
+    cells.forEach((cell) => {
+      cell.addEventListener("click", () => handleMove(parseInt(cell.dataset.i, 10)));
+    });
+
+    function handleMove(i) {
+      if (state.locked || state.gameOver) return;
+      if (state.board[i] !== "") return;
+      placeMark(i, state.current);
+      const result = checkResult();
+      if (result.winner) return endGame(result);
+      if (result.draw) return endGame(result);
+      state.current = state.current === "X" ? "O" : "X";
+      updateTurnUI();
+      if (state.mode === "pvc" && state.current === "O" && !state.gameOver) {
+        state.locked = true;
+        setTimeout(() => {
+          const move = computerMove();
+          if (move !== -1) {
+            placeMark(move, "O");
+            const r = checkResult();
+            if (r.winner || r.draw) {
+              endGame(r);
+            } else {
+              state.current = "X";
+              updateTurnUI();
+            }
+          }
+          state.locked = false;
+        }, 480);
+      }
+    }
+
+    function placeMark(i, mark) {
+      state.board[i] = mark;
+      const cell = cells[i];
+      cell.textContent = mark;
+      cell.classList.add(mark.toLowerCase(), "placed");
+      cell.disabled = true;
+    }
+
+    function checkResult() {
+      for (const line of WIN_LINES) {
+        const [a,b,c] = line;
+        if (state.board[a] && state.board[a] === state.board[b] && state.board[a] === state.board[c]) {
+          return { winner: state.board[a], line };
+        }
+      }
+      if (state.board.every((v) => v !== "")) return { draw: true };
+      return {};
+    }
+
+    function endGame(result) {
+      state.gameOver = true;
+      state.locked = true;
+      if (result.winner) {
+        result.line.forEach((i) => cells[i].classList.add("win"));
+        const winnerName = state.names[result.winner];
+        state.scores[result.winner] += 1;
+        updateScores();
+        hudStatus.textContent = "FINISHED";
+        showModal(`🏁 ${winnerName} Wins the Grand Prix!`, "Podium secured • Champagne time");
+        launchConfetti(result.winner === "X");
+      } else if (result.draw) {
+        state.scores.D += 1;
+        updateScores();
+        hudStatus.textContent = "DRAW";
+        showModal("🏳 Race Ended in a Tie", "No podium today — reset the grid");
+      }
+    }
+
+    function computerMove() {
+      let move = findBestLine("O");
+      if (move !== -1) return move;
+      move = findBestLine("X");
+      if (move !== -1) return move;
+      if (state.board[4] === "") return 4;
+      const corners = [0,2,6,8].filter((i) => state.board[i] === "");
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+      const sides = [1,3,5,7].filter((i) => state.board[i] === "");
+      if (sides.length) return sides[Math.floor(Math.random() * sides.length)];
+      return -1;
+    }
+
+    function findBestLine(mark) {
+      for (const [a,b,c] of WIN_LINES) {
+        const line = [state.board[a], state.board[b], state.board[c]];
+        const marks = line.filter((v) => v === mark).length;
+        const empties = line.filter((v) => v === "").length;
+        if (marks === 2 && empties === 1) {
+          if (state.board[a] === "") return a;
+          if (state.board[b] === "") return b;
+          if (state.board[c] === "") return c;
+        }
+      }
+      return -1;
+    }
+
+    function updateTurnUI() {
+      const name = state.names[state.current];
+      turnText.textContent = `${name} (${state.current}) to move`;
+      lights.forEach((l, idx) => {
+        l.classList.toggle("on", state.current === "X" ? idx < 3 : idx >= 2);
+      });
+    }
+
+    function updateScores() {
+      scoreXEl.textContent = state.scores.X;
+      scoreOEl.textContent = state.scores.O;
+      scoreDEl.textContent = state.scores.D;
+      const total = Math.max(1, state.scores.X + state.scores.O + state.scores.D);
+      barX.style.width = (state.scores.X / total) * 100 + "%";
+      barO.style.width = (state.scores.O / total) * 100 + "%";
+      barD.style.width = (state.scores.D / total) * 100 + "%";
+    }
+
+    function resetRound(initial = false) {
+      state.board = Array(9).fill("");
+      state.current = "X";
+      state.gameOver = false;
+      state.locked = false;
+      if (!initial) state.round += 1;
+      hudRound.textContent = state.round;
+      hudStatus.textContent = "RACING";
+      cells.forEach((c) => {
+        c.textContent = "";
+        c.disabled = false;
+        c.classList.remove("x","o","win","placed");
+      });
+      updateTurnUI();
+      updateScores();
+    }
+
+    function newMatch() {
+      state.scores = { X: 0, O: 0, D: 0 };
+      state.round = 0;
+      resetRound();
+    }
+
+    restartBtn.addEventListener("click", () => { hideModal(); resetRound(); });
+    newMatchBtn.addEventListener("click", () => { hideModal(); newMatch(); });
+    modalRestart.addEventListener("click", () => { hideModal(); resetRound(); });
+    modalClose.addEventListener("click", hideModal);
+    backBtn.addEventListener("click", () => {
+      hideModal();
+      gameArea.classList.add("hidden");
+      setupPanel.classList.remove("hidden");
+      newMatch();
+    });
+
+    function showModal(title, sub) {
+      modalTitle.textContent = title;
+      modalSub.textContent = sub;
+      modal.classList.remove("hidden");
+    }
+    function hideModal() {
+      modal.classList.add("hidden");
+      stopConfetti();
+    }
+
+    let confettiRAF = null;
+    function launchConfetti(isX) {
+      const ctx = confettiCanvas.getContext("2d");
+      const rect = modal.querySelector(".modal").getBoundingClientRect();
+      confettiCanvas.width = rect.width;
+      confettiCanvas.height = rect.height;
+      const colors = isX
+        ? ["#e10600","#ff7a18","#ffffff","#ffd166"]
+        : ["#00e0ff","#ffffff","#7df9ff","#ff7a18"];
+      const particles = Array.from({ length: 90 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -10 - Math.random() * 60,
+        r: 3 + Math.random() * 4,
+        vx: -2 + Math.random() * 4,
+        vy: 2 + Math.random() * 3,
+        rot: Math.random() * Math.PI,
+        vr: -0.2 + Math.random() * 0.4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      }));
+      let frames = 0;
+      const maxFrames = 180;
+      function tick() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        particles.forEach((p) => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.05;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < maxFrames) confettiRAF = requestAnimationFrame(tick);
+      }
+      stopConfetti();
+      confettiRAF = requestAnimationFrame(tick);
+    }
+    function stopConfetti() {
+      if (confettiRAF) cancelAnimationFrame(confettiRAF);
+      const ctx = confettiCanvas.getContext("2d");
+      ctx && ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    updateTurnUI();
+    updateScores();
+  })();
+  </script>
+</body>
+</html>
